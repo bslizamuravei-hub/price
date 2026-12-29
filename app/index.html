@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+  <title>Реестр задолженностей</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">Р</div>
+        <div>
+          <h1>Реестр задолженностей</h1>
+          <p id="sourceCaption">Данные из выгрузки Excel</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="buildBadge" class="build-badge">Сборка dev</span>
+        <button id="importButton" class="button button-secondary" type="button">Импорт Excel</button>
+        <button id="exportButton" class="button button-primary" type="button">Экспорт CSV</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="page-heading">
+        <div>
+          <h2>Контроль расчетов с контрагентами</h2>
+          <p id="periodLabel">Период не указан</p>
+        </div>
+        <button id="resetButton" class="link-button" type="button">Сбросить изменения</button>
+      </section>
+
+      <section class="summary-grid" aria-label="Сводка по реестру">
+        <article class="summary-card summary-card-debt">
+          <div class="summary-label">Задолженность</div>
+          <div id="debtTotal" class="summary-value">0,00</div>
+          <div id="debtCount" class="summary-note">0 контрагентов</div>
+        </article>
+        <article class="summary-card summary-card-overdue">
+          <div class="summary-label">Просрочено</div>
+          <div id="overdueTotal" class="summary-value">0,00</div>
+          <div id="overdueCount" class="summary-note">0 записей</div>
+        </article>
+        <article class="summary-card summary-card-soon">
+          <div class="summary-label">Оплата в ближайшие 7 дней</div>
+          <div id="dueSoonTotal" class="summary-value">0,00</div>
+          <div id="dueSoonCount" class="summary-note">0 записей</div>
+        </article>
+        <article class="summary-card summary-card-neutral">
+          <div class="summary-label">Без назначенного срока</div>
+          <div id="noDueDateCount" class="summary-value">0</div>
+          <div class="summary-note">Нажмите на запись, чтобы указать срок</div>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <div class="workspace-header">
+          <div class="tabs" role="tablist" aria-label="Разделы реестра">
+            <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="debt">Задолженность <span id="debtTabCount" class="tab-count">0</span></button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="advances">Авансы <span id="advanceTabCount" class="tab-count">0</span></button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="all">Все записи <span id="allTabCount" class="tab-count">0</span></button>
+          </div>
+          <div class="filters">
+            <label class="search-field">
+              <span class="sr-only">Поиск</span>
+              <input id="searchInput" type="search" placeholder="Поиск контрагента или счета…" autocomplete="off">
+            </label>
+            <label>
+              <span class="sr-only">Фильтр по статусу</span>
+              <select id="statusFilter">
+                <option value="all">Все статусы</option>
+                <option value="overdue">Просрочено</option>
+                <option value="dueSoon">Скоро</option>
+                <option value="active">Активно</option>
+                <option value="noDueDate">Срок не задан</option>
+                <option value="paid">Погашено</option>
+                <option value="advance">Авансы</option>
+              </select>
+            </label>
+            <label>
+              <span class="sr-only">Сортировка</span>
+              <select id="sortSelect">
+                <option value="dueDate">Сначала ближайшие оплаты</option>
+                <option value="amount">Сначала большие суммы</option>
+                <option value="name">По алфавиту</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="table-meta">
+          <span id="resultCount">0 записей</span>
+          <span class="table-hint">Нажмите на строку, чтобы указать сроки и примечания</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Контрагент</th>
+                <th class="number-cell">Остаток</th>
+                <th>Отгрузка</th>
+                <th class="number-cell">Срок, дн.</th>
+                <th>Дата оплаты</th>
+                <th>Статус</th>
+                <th class="actions-cell">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state" hidden>
+            <div class="empty-icon">⌕</div>
+            <h3>Записи не найдены</h3>
+            <p>Измените поисковый запрос или фильтр.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-strip">
+        <div><span class="info-label">Источник:</span> <span id="sourceName">—</span></div>
+        <div><span class="info-label">Авансы / переплаты:</span> <strong id="advanceTotal">0,00</strong></div>
+        <div><span class="info-label">Чистый остаток:</span> <strong id="netTotal">0,00</strong></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Локальное приложение · изменения сохраняются на этом компьютере</span>
+      <span id="footerBuild">Сборка dev</span>
+    </footer>
+  </div>
+
+  <dialog id="editorDialog" class="app-dialog">
+    <form id="editorForm">
+      <div class="dialog-heading">
+        <div>
+          <h2 id="editorTitle">Условия оплаты</h2>
+          <p id="editorSource" class="dialog-subtitle"></p>
+        </div>
+        <button type="button" class="icon-button" data-close="editorDialog" aria-label="Закрыть">×</button>
+      </div>
+      <div class="editor-balance-grid">
+        <div><span>Задолженность по Excel</span><strong id="editorDebt">0,00</strong></div>
+        <div><span>Аванс / переплата</span><strong id="editorCredit">0,00</strong></div>
+        <div><span>Уже учтено платежей</span><strong id="editorPaid">0,00</strong></div>
+      </div>
+      <div class="form-grid">
+        <label class="form-field">
+          <span>Дата отгрузки</span>
+          <input id="shipmentDate" name="shipmentDate" type="date">
+        </label>
+        <label class="form-field">
+          <span>Срок оплаты после отгрузки, дней</span>
+          <input id="paymentDays" name="paymentDays" type="number" min="0" step="1" placeholder="Например, 30">
+        </label>
+        <label class="form-field form-field-wide">
+          <span>Дата оплаты</span>
+          <input id="dueDate" name="dueDate" type="date">
+          <small>Дата рассчитывается автоматически, но её можно изменить вручную.</small>
+        </label>
+      </div>
+      <button id="calculateDueButton" class="button button-secondary calculate-button" type="button">Рассчитать дату по сроку</button>
+      <label class="form-field note-field">
+        <span>Примечание</span>
+        <textarea id="recordNote" name="note" rows="3" placeholder="Договор, номер отгрузки или комментарий"></textarea>
+      </label>
+      <div id="editorError" class="form-error" role="alert"></div>
+      <div class="dialog-actions">
+        <button type="button" class="button button-secondary" data-close="editorDialog">Отмена</button>
+        <button type="submit" class="button button-primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="paymentDialog" class="app-dialog">
+    <form id="paymentForm">
+      <div class="dialog-heading">
+        <div>
+          <h2>Учёт платежа</h2>
+          <p id="paymentCounterparty" class="dialog-subtitle"></p>
+        </div>
+        <button type="button" class="icon-button" data-close="paymentDialog" aria-label="Закрыть">×</button>
+      </div>
+      <div class="payment-balance">Остаток к погашению: <strong id="paymentRemaining">0,00</strong></div>
+      <div class="form-grid">
+        <label class="form-field">
+          <span>Сумма платежа</span>
+          <input id="paymentAmount" name="amount" type="number" min="0.01" step="0.01" required>
+        </label>
+        <label class="form-field">
+          <span>Дата платежа</span>
+          <input id="paymentDate" name="paymentDate" type="date" required>
+        </label>
+      </div>
+      <div id="paymentError" class="form-error" role="alert"></div>
+      <div class="dialog-actions">
+        <button type="button" class="button button-secondary" data-close="paymentDialog">Отмена</button>
+        <button type="submit" class="button button-primary">Учесть платеж</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="data/register.js"></script>
+  <script src="register-utils.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

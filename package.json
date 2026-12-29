@@ -1,0 +1,55 @@
+{
+  "name": "debt-register-windows",
+  "version": "1.0.0",
+  "description": "Interactive HTML debt register packaged as a Windows desktop application",
+  "main": "app/main.js",
+  "author": "bslizamuravei-hub",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "dist:dir": "electron-builder --dir --publish never",
+    "test": "node --test tests/*.test.js",
+    "extract:data": "python3 scripts/extract_excel.py"
+  },
+  "dependencies": {
+    "xlsx": "0.18.5"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.bslizamuravei.debtregister",
+    "productName": "Debt Register",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "app/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Debt Register",
+      "uninstallDisplayName": "Debt Register"
+    },
+    "compression": "maximum"
+  }
+}
