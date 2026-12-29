@@ -55,25 +55,10 @@ jobs:
           node -e "const fs=require('fs'); fs.writeFileSync('app/build-info.json', JSON.stringify({number:process.env.BUILD_NUMBER}, null, 2)+'\\n')"
 
       - name: Build Windows installer
-        shell: bash
+        shell: pwsh
         env:
           BUILD_NUMBER: ${{ steps.number.outputs.number }}
-        run: |
-          set +e
-          npm run dist > packaging.log 2>&1
-          code=$?
-          cat packaging.log
-          exit $code
-
-      - name: Save packaging diagnostics
-        if: failure()
-        continue-on-error: true
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -f packaging.log ]; then tail -c 60000 packaging.log > diagnostics.log; else echo "No packaging log was created" > diagnostics.log; fi
-          gh release create "diagnostics-${GITHUB_RUN_ID}" --draft --prerelease --title "Build diagnostics ${GITHUB_RUN_ID}" --notes-file diagnostics.log
+        run: npm run dist
 
       - name: Verify setup.exe
         shell: pwsh
