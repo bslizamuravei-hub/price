@@ -80,7 +80,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_NUMBER: ${{ steps.number.outputs.number }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
           gh release create "build-${BUILD_NUMBER}" "dist/setup.exe" \
+            --target "${TARGET_SHA}" \
             --title "Windows setup.exe — сборка ${BUILD_NUMBER}" \
             --notes "Automatic Windows x64 build #${BUILD_NUMBER}. Commit: ${{ github.sha }}. The installer contains the HTML debt register and the Excel snapshot."
